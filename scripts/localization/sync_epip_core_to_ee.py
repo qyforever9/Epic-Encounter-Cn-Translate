@@ -182,15 +182,32 @@ end
 Ext.RegisterListener("StatsLoaded", syncStatuses)
 
 local osiHooksRegistered = false
+local function registerOsiHooks()
+    if osiHooksRegistered then return end
+    if Ext.Osiris and Ext.Osiris.RegisterListener then
+        pcall(Ext.Osiris.RegisterListener, "GameStarted", 2, "after", applyCoreOsiUI)
+        pcall(Ext.Osiris.RegisterListener, "SavegameLoaded", 4, "after", applyCoreOsiUI)
+        pcall(Ext.Osiris.RegisterListener, "RegionStarted", 1, "after", applyCoreOsiUI)
+        osiHooksRegistered = true
+    end
+end
+registerOsiHooks()
+
+if Ext.Events and Ext.Events.GameStateChanged and Ext.Events.GameStateChanged.Subscribe then
+    pcall(function()
+        Ext.Events.GameStateChanged:Subscribe(function(e)
+            if e and tostring(e.ToState) == "Running" then
+                applyCoreOsiUI()
+            end
+        end)
+    end)
+end
+
 Ext.RegisterListener("SessionLoaded", function()
     if getTranslated(LANG_HANDLE, "") == "" then return end
     syncStatuses()
     applyEpipTranslations()
-    if not osiHooksRegistered and Ext.Osiris and Ext.Osiris.RegisterListener then
-        pcall(Ext.Osiris.RegisterListener, "GameStarted", 2, "after", applyCoreOsiUI)
-        pcall(Ext.Osiris.RegisterListener, "SavegameLoaded", 4, "after", applyCoreOsiUI)
-        osiHooksRegistered = true
-    end
+    registerOsiHooks()
 end)
 '''
 
