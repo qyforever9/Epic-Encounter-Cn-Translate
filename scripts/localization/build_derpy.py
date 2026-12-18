@@ -189,7 +189,12 @@ def build(catalog_only=False):
     for path in sorted(DECODED.rglob("*.lsx")):
         for field in XML.parse(path).findall(".//attribute[@type='28']"):
             handle, text = field.get("handle", ""), field.get("value", "")
-            if (text and HANDLE.fullmatch(handle) and handle not in source_handles
+            # Only keep Derpy-added ResStr_* handles from .lsf templates/levels.
+            # Standard h...g... handles in .derpy-lsx are unmodified vanilla NPC/item handles
+            # inherited when Derpy edited level placements (e.g. Malady, The Red Prince);
+            # overriding them in chinese.xml breaks official Chinese names globally ("Malady" -> "疾病").
+            if (text and handle.startswith("ResStr_") and HANDLE.fullmatch(handle)
+                    and handle not in source_handles
                     and field.get("id") in {"DisplayName", "Description", "OnUseDescription"}):
                 add(f"{path.stem}/{field.get('id')}", text, handle)
                 source_handles.add(handle)
